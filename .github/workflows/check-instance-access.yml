@@ -1,0 +1,20 @@
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  check-instance-access:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: tailscale/github-action@v4
+        with:
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
+          tags: tag:instance
+      - run: tailscale status
+      - run: |
+          host="$(tailscale status --json | jq -r '[.Peer[] | select(.Online and ((.Tags // []) | index("tag:instance")))][0].HostName')"
+          SSH_ASKPASS_REQUIRE=never timeout -k 5s 30s tailscale ssh "ubuntu@$host" hostname </dev/null
