@@ -15,4 +15,5 @@ jobs:
     uses: ./.github/workflows/bootstrap.yml
     with:
       target: instance
+      apply: ${{ github.event_name != 'pull_request' }}
     secrets: inherit

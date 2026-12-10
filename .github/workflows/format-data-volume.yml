@@ -1,0 +1,45 @@
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+      device:
+        type: string
+        required: true
+      apply:
+        type: boolean
+        required: true
+    secrets:
+      TAILSCALE_OAUTH_CLIENT_SECRET:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  format-data-volume:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: tailscale/github-action@v4
+        with:
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
+          tags: tag:instance
+      - env:
+          TARGET: ${{ inputs.target }}
+          DEVICE: ${{ inputs.device }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          timeout -k 5s 300s tailscale ssh "ubuntu@$TARGET" bash -s "$DEVICE" "$APPLY" <<'SCRIPT'
+          set -euo pipefail
+          if [ -n "$(sudo -n wipefs --no-act --noheadings "$1")" ]; then
+            echo "파일시스템이 있어서 포맷하지 않는다."
+            exit 0
+          fi
+          if [ "$2" != true ]; then
+            echo "파일시스템이 없어서 포맷할 예정이다."
+            exit 0
+          fi
+          sudo -n mkfs.ext4 -q "$1"
+          echo "포맷했다."
+          SCRIPT
