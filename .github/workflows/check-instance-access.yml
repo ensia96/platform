@@ -14,7 +14,14 @@ jobs:
         with:
           oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           tags: tag:instance
-      - run: tailscale status
       - run: |
           host="$(tailscale status --json | jq -r '[.Peer[] | select(.Online and ((.Tags // []) | index("tag:instance")))][0].HostName')"
-          SSH_ASKPASS_REQUIRE=never timeout -k 5s 30s tailscale ssh "ubuntu@$host" hostname </dev/null
+          timeout -k 5s 60s tailscale ssh "ubuntu@$host" 'bash -s' <<'SCRIPT'
+          ls -l /dev/oracleoci/ || true
+          lsblk -fp
+          sudo -n true && echo sudo-ok
+          for disk in $(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" { print $1 }'); do
+            echo "== $disk"
+            sudo -n wipefs --no-act "$disk"
+          done
+          SCRIPT
