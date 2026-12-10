@@ -1,0 +1,42 @@
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+    outputs:
+      device:
+        value: ${{ jobs.find-data-volume.outputs.device }}
+    secrets:
+      TAILSCALE_OAUTH_CLIENT_SECRET:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  find-data-volume:
+    runs-on: ubuntu-latest
+    outputs:
+      device: ${{ steps.find.outputs.device }}
+    steps:
+      - uses: tailscale/github-action@v4
+        with:
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
+          tags: tag:instance
+      - id: find
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          device="$(timeout -k 5s 60s tailscale ssh "ubuntu@$TARGET" 'bash -s' <<'SCRIPT'
+          set -euo pipefail
+          boot="/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE /)")"
+          mapfile -t disks < <(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" { print $1 }' | grep -vx "$boot")
+          if [ "${#disks[@]}" -ne 1 ]; then
+            echo "데이터 볼륨 후보가 ${#disks[@]}개다." >&2
+            exit 1
+          fi
+          echo "${disks[0]}"
+          SCRIPT
+          )"
+          echo "device=$device" | tee -a "$GITHUB_OUTPUT"
