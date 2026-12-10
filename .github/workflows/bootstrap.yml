@@ -1,6 +1,6 @@
 on:
   workflow_call:
-    inputs:
+    inputs: &inputs
       target:
         type: string
         required: true
@@ -11,13 +11,7 @@ on:
       TAILSCALE_OAUTH_CLIENT_SECRET:
         required: true
   workflow_dispatch:
-    inputs:
-      target:
-        type: string
-        required: true
-      apply:
-        type: boolean
-        required: true
+    inputs: *inputs
 
 permissions:
   contents: read
