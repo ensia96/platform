@@ -1,0 +1,75 @@
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+      device:
+        type: string
+        required: true
+      path:
+        type: string
+        required: true
+      apply:
+        type: boolean
+        required: true
+    secrets:
+      TAILSCALE_OAUTH_CLIENT_SECRET:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  mount-data-volume:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          tailscale-oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
+      - env:
+          TARGET: ${{ inputs.target }}
+          DEVICE: ${{ inputs.device }}
+          MOUNT_PATH: ${{ inputs.path }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          timeout -k 5s 120s tailscale ssh "ubuntu@$TARGET" bash -s "$DEVICE" "$MOUNT_PATH" "$APPLY" <<'SCRIPT'
+          set -euo pipefail
+          device="$1" path="$2" apply="$3"
+          uuid="$(sudo -n blkid -s UUID -o value "$device" || true)"
+          if [ -z "$uuid" ]; then
+            if [ "$apply" = true ]; then
+              echo "파일시스템이 없어서 연결할 수 없다." >&2
+              exit 1
+            fi
+            echo "포맷 후 연결할 예정이다."
+            exit 0
+          fi
+          entry="UUID=$uuid $path ext4 defaults,nofail 0 2"
+          if grep -Eq "[[:space:]]$path[[:space:]]" /etc/fstab; then
+            if ! grep -Fxq "$entry" /etc/fstab; then
+              echo "다른 연결 설정이 있다." >&2
+              exit 1
+            fi
+            echo "연결 설정이 있어서 추가하지 않는다."
+          elif [ "$apply" = true ]; then
+            echo "$entry" | sudo -n tee -a /etc/fstab >/dev/null
+            echo "연결 설정을 추가했다."
+          else
+            echo "연결 설정을 추가할 예정이다."
+          fi
+          if mountpoint -q "$path"; then
+            if [ "$(findmnt -nro UUID --target "$path")" != "$uuid" ]; then
+              echo "다른 장치가 연결되어 있다." >&2
+              exit 1
+            fi
+            echo "이미 연결되어 있어서 연결하지 않는다."
+          elif [ "$apply" = true ]; then
+            sudo -n mkdir -p "$path"
+            sudo -n mount "$path"
+            echo "연결했다."
+          else
+            echo "연결할 예정이다."
+          fi
+          SCRIPT
