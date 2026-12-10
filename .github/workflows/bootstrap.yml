@@ -1,23 +1,20 @@
 on:
   workflow_call:
-    inputs:
+    inputs: &inputs
       target:
         type: string
         required: true
       apply:
         type: boolean
         required: true
+      mount-path:
+        type: string
+        default: /data
     secrets:
       TAILSCALE_OAUTH_CLIENT_SECRET:
         required: true
   workflow_dispatch:
-    inputs:
-      target:
-        type: string
-        required: true
-      apply:
-        type: boolean
-        required: true
+    inputs: *inputs
 
 permissions:
   contents: read
@@ -42,5 +39,14 @@ jobs:
     with:
       target: ${{ inputs.target }}
       device: ${{ needs.find-data-volume.outputs.device }}
+      apply: ${{ inputs.apply }}
+    secrets: inherit
+  mount-data-volume:
+    needs: [find-data-volume, format-data-volume]
+    uses: ./.github/workflows/mount-data-volume.yml
+    with:
+      target: ${{ inputs.target }}
+      device: ${{ needs.find-data-volume.outputs.device }}
+      path: ${{ inputs.mount-path }}
       apply: ${{ inputs.apply }}
     secrets: inherit

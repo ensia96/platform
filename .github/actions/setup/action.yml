@@ -1,0 +1,11 @@
+inputs:
+  tailscale-oauth-secret:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: tailscale/github-action@v4
+      with:
+        oauth-secret: ${{ inputs.tailscale-oauth-secret }}
+        tags: tag:instance
