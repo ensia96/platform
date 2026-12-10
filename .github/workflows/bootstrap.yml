@@ -7,6 +7,9 @@ on:
       apply:
         type: boolean
         required: true
+      mount-path:
+        type: string
+        default: /data
     secrets:
       TAILSCALE_OAUTH_CLIENT_SECRET:
         required: true
@@ -36,5 +39,14 @@ jobs:
     with:
       target: ${{ inputs.target }}
       device: ${{ needs.find-data-volume.outputs.device }}
+      apply: ${{ inputs.apply }}
+    secrets: inherit
+  mount-data-volume:
+    needs: [find-data-volume, format-data-volume]
+    uses: ./.github/workflows/mount-data-volume.yml
+    with:
+      target: ${{ inputs.target }}
+      device: ${{ needs.find-data-volume.outputs.device }}
+      path: ${{ inputs.mount-path }}
       apply: ${{ inputs.apply }}
     secrets: inherit
