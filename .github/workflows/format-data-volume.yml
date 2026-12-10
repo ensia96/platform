@@ -21,10 +21,10 @@ jobs:
   format-data-volume:
     runs-on: ubuntu-latest
     steps:
-      - uses: tailscale/github-action@v4
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
         with:
-          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
-          tags: tag:instance
+          tailscale-oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
       - env:
           TARGET: ${{ inputs.target }}
           DEVICE: ${{ inputs.device }}

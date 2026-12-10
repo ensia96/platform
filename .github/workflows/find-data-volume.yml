@@ -20,10 +20,10 @@ jobs:
     outputs:
       device: ${{ steps.find.outputs.device }}
     steps:
-      - uses: tailscale/github-action@v4
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
         with:
-          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
-          tags: tag:instance
+          tailscale-oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
       - id: find
         env:
           TARGET: ${{ inputs.target }}
