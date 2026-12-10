@@ -1,0 +1,24 @@
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+    secrets:
+      TAILSCALE_OAUTH_CLIENT_SECRET:
+        required: true
+  workflow_dispatch:
+    inputs:
+      target:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  find-data-volume:
+    uses: ./.github/workflows/find-data-volume.yml
+    with:
+      target: ${{ inputs.target }}
+    secrets: inherit
